@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadual Feri Johor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      margin: 0;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: #111827;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 24px;
+      text-align: center;
+      margin-top: 0;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+    .clock {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    button {
+      padding: 16px;
+      font-size: 17px;
+      font-weight: 700;
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      background-color: #0f172a;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    button:hover, button.active {
+      background-color: #fde047;
+      color: #090d16;
+      border-color: #fde047;
+    }
+    .result-box {
+      background-color: #090d16;
+      border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      display: none;
+    }
+    .terminal-name {
+      font-size: 19px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 10px;
+    }
+    .next-ferry-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .next-ferry-time {
+      font-size: 36px;
+      font-weight: 800;
+      color: #fde047;
+      margin: 6px 0 16px 0;
+    }
+    .schedule-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 0 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .schedule-list li {
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid #475569;
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .schedule-list li.past {
+      background: #0f172a;
+      color: #64748b;
+      border-color: #1e293b;
+      text-decoration: line-through;
+    }
+    .schedule-list li.next {
+      background: #fde047;
+      color: #090d16;
+      border: 2px solid #ffffff;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Jadual Feri</h1>
+  <div class="clock" id="clock">Masa sekarang: --:--</div>
+
+  <div class="btn-group">
+    <button onclick="showSchedule('stulang', this)">Berjaya Waterfront (Stulang Laut)</button>
+    <button onclick="showSchedule('puteri', this)">Puteri Harbour International</button>
+    <button onclick="showSchedule('pasirgudang', this)">Pasir Gudang</button>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <div class="terminal-name" id="terminalName"></div>
+    <div class="next-ferry-label">Feri Seterusnya</div>
+    <div class="next-ferry-time" id="nextFerry">--:--</div>
+    <hr style="border: 0; border-top: 1px solid #334155; margin: 14px 0;">
+    <div class="next-ferry-label">Semua Jadual Hari Ini</div>
+    <ul class="schedule-list" id="scheduleList"></ul>
+  </div>
+</div>
+
+<script>
+  const schedules = {
+    stulang: {
+      name: "Berjaya Waterfront (Stulang Laut)",
+      times: ["08:30", "09:00", "09:30", "10:00", "11:00", "11:30", "12:00", "13:30", "15:00", "16:00", "16:15", "16:30"]
+    },
+    puteri: {
+      name: "Puteri Harbour International",
+      times: ["10:00", "10:20", "12:05", "13:30", "13:35", "14:50", "17:00", "17:50", "19:00"]
+    },
+    pasirgudang: {
+      name: "Pasir Gudang",
+      times: ["09:00", "09:15", "11:00", "13:00", "15:30", "18:00", "18:30", "19:30"]
+    }
+  };
+
+  function formatAMPM(time24) {
+    let [h, m] = time24.split(":").map(Number);
+    const period = h >= 12 ? "p.m." : "a.m.";
+    h = h % 12 || 12;
+    return `${h}.${m.toString().padStart(2, '0')} ${period}`;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const h = now.getHours();
+    const m = now.getMinutes().toString().padStart(2, '0');
+    const period = h >= 12 ? "p.m." : "a.m.";
+    const h12 = h % 12 || 12;
+    document.getElementById("clock").innerText = `Masa sekarang: ${h12}.${m} ${period}`;
+  }
+
+  function showSchedule(key, btn) {
+    document.querySelectorAll(".btn-group button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+
+    const data = schedules[key];
+    document.getElementById("terminalName").innerText = data.name;
+    document.getElementById("resultBox").style.display = "block";
+
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    let nextFound = false;
+    let nextTimeText = "Tiada feri lagi hari ini";
+    const listEl = document.getElementById("scheduleList");
+    listEl.innerHTML = "";
+
+    data.times.forEach(t => {
+      const [h, m] = t.split(":").map(Number);
+      const timeMinutes = h * 60 + m;
+      const li = document.createElement("li");
+      li.innerText = formatAMPM(t);
+
+      if (timeMinutes < currentMinutes) {
+        li.className = "past";
+      } else if (!nextFound) {
+        li.className = "next";
+        nextTimeText = formatAMPM(t);
+        nextFound = true;
+      }
+      listEl.appendChild(li);
+    });
+
+    document.getElementById("nextFerry").innerText = nextTimeText;
+  }
+
+  updateClock();
+  setInterval(updateClock, 30000);
+</script>
+
+</body>
+</html>
